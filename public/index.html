@@ -1,0 +1,250 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwasthCare — Voice-First Rural Healthcare Triage</title>
+  <style>
+    :root {
+      --bg: #f4f7f9; --surface: #fff; --primary: #0f766e; --primary-dark: #115e59;
+      --accent: #0284c7; --text: #0f172a; --muted: #475569; --border: #e2e8f0;
+      --urgent-bg: #fef2f2; --urgent-text: #b91c1c; --urgent-border: #fecaca;
+      --mod-bg: #fffbeb; --mod-text: #b45309; --mod-border: #fde68a;
+      --routine-bg: #ecfdf5; --routine-text: #047857; --routine-border: #a7f3d0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--primary); color: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { font-size: 0.85rem; opacity: 0.9; }
+    .status-pill { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); padding: 0.35rem 0.85rem; border-radius: 999px; font-size: 0.8rem; }
+    .container { max-width: 1180px; margin: 1.5rem auto; padding: 0 1.25rem; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .card h2 { font-size: 1.05rem; margin-bottom: 0.25rem; }
+    .subtext { font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem; }
+    .controls-row { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    select, button { font-family: inherit; font-size: 0.9rem; border-radius: 8px; padding: 0.6rem 1rem; border: 1px solid var(--border); }
+    select { background: #fff; color: var(--text); }
+    .btn-mic { background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    .btn-mic:hover { background: var(--primary-dark); }
+    .btn-mic.recording { background: #dc2626; }
+    .btn-secondary { background: #f1f5f9; color: var(--text); cursor: pointer; font-weight: 500; }
+    .samples-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem; }
+    .samples-box span { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.5rem; text-transform: uppercase; }
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .chip { background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.8rem; cursor: pointer; color: var(--accent); font-weight: 500; }
+    .chip:hover { background: #e0f2fe; border-color: var(--accent); }
+    textarea { width: 100%; min-height: 115px; border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; font-family: inherit; font-size: 0.95rem; resize: vertical; margin-bottom: 0.85rem; }
+    .btn-submit { width: 100%; background: var(--accent); color: #fff; border: none; font-weight: 600; padding: 0.75rem; font-size: 0.95rem; cursor: pointer; }
+    .mic-note { margin-top: 0.65rem; font-size: 0.8rem; color: var(--muted); }
+    .opd-slip { border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; background: #fcfdfe; }
+    .slip-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; margin-bottom: 0.85rem; }
+    .badge { padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 1px solid; }
+    .badge.URGENT { background: var(--urgent-bg); color: var(--urgent-text); border-color: var(--urgent-border); }
+    .badge.MODERATE { background: var(--mod-bg); color: var(--mod-text); border-color: var(--mod-border); }
+    .badge.ROUTINE { background: var(--routine-bg); color: var(--routine-text); border-color: var(--routine-border); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.85rem; font-size: 0.88rem; }
+    .field-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.25rem; }
+    .tag { background: #e2e8f0; color: #1e293b; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.82rem; font-weight: 500; }
+    .action-box { margin-top: 0.85rem; padding: 0.75rem; border-radius: 8px; background: #f0fdfa; border-left: 4px solid var(--primary); font-size: 0.88rem; }
+    .queue-section { max-width: 1180px; margin: 0 auto 2.5rem; padding: 0 1.25rem; }
+    .queue-item { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; margin-top: 0.65rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; cursor: pointer; }
+    @media print { header, .voice-card, .queue-section, .no-print { display: none !important; } .container { display: block; } .card { border: none; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>SwasthCare · Voice-First PHC & ASHA Triage</h1>
+      <p>Speak patient symptoms & vitals in Indian languages — generate instant structured OPD slips without typing</p>
+    </div>
+    <div class="status-pill" id="engineStatus">Checking system mode...</div>
+  </header>
+  <main class="container">
+    <section class="card voice-card">
+      <h2>1. Speak Patient Intake</h2>
+      <p class="subtext">Tap Start Speaking and describe patient name, age, gender, symptoms, duration, and vitals.</p>
+      <div class="controls-row">
+        <select id="langSelect">
+          <option value="en-IN">English (India)</option>
+          <option value="te-IN">Telugu</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="ta-IN">Tamil</option>
+          <option value="kn-IN">Kannada</option>
+        </select>
+        <button type="button" class="btn-mic" id="micBtn">Start Speaking</button>
+        <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
+      </div>
+      <div class="samples-box">
+        <span>Quick Voice Demo Presets (One-Click Test):</span>
+        <div class="sample-chips">
+          <button type="button" class="chip" data-sample="Patient Lakshmi Devi, 29 year old female, 7 months pregnant, severe headache and pedal swelling for 2 days, BP 154 over 98">High-Risk Antenatal (Urgent)</button>
+          <button type="button" class="chip" data-sample="Patient Suresh Babu, 62 year old male, chest pain and shortness of breath since 1 hour, history of hypertension, SpO2 89 percent">Chest Pain + Low SpO2 (Urgent)</button>
+          <button type="button" class="chip" data-sample="Patient Ananya Rao, 14 year old female, fever 101.4 F and dry cough for 2 days, no comorbidities">Pediatric Fever (Moderate)</button>
+        </div>
+      </div>
+      <textarea id="transcriptInput" placeholder="Your spoken words appear here automatically (or type/edit to test)..."></textarea>
+      <button type="button" class="btn-submit" id="generateBtn">Generate Structured OPD & Triage Slip</button>
+      <p class="mic-note" id="micSupportNote">Browser Web Speech API ready. Works offline/zero-key.</p>
+    </section>
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h2>2. Generated OPD Triage Slip</h2>
+        <button type="button" class="btn-secondary no-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+      <div class="opd-slip" id="opdSlip"><p class="subtext">Speak or select a sample case on the left to generate a structured clinical intake card.</p></div>
+    </section>
+  </main>
+  <section class="queue-section">
+    <div class="card">
+      <h2>3. Live PHC Intake Queue (Click any record to view OPD slip)</h2>
+      <div id="queueList"></div>
+    </div>
+  </section>
+  <script>
+    const micBtn = document.getElementById('micBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const langSelect = document.getElementById('langSelect');
+    const transcriptInput = document.getElementById('transcriptInput');
+    const opdSlip = document.getElementById('opdSlip');
+    const queueList = document.getElementById('queueList');
+    const engineStatus = document.getElementById('engineStatus');
+    const micSupportNote = document.getElementById('micSupportNote');
+    let recognition = null, isRecording = false;
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        engineStatus.textContent = data.message;
+      } catch (e) {
+        engineStatus.textContent = 'Running in Local Offline Mode';
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('recording');
+        micBtn.textContent = 'Stop Listening';
+        micSupportNote.textContent = 'Listening... Speak into your microphone now.';
+      };
+      recognition.onresult = (e) => {
+        let t = '';
+        for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+        transcriptInput.value = t;
+      };
+      recognition.onerror = (e) => {
+        micSupportNote.textContent = 'Mic notice (' + e.error + '): Check Chrome mic permission or click any preset chip above.';
+        stopRecording();
+      };
+      recognition.onend = () => stopRecording();
+    } else {
+      micBtn.disabled = true;
+      micSupportNote.textContent = 'Use Quick Voice Demo Presets above.';
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      micBtn.classList.remove('recording');
+      micBtn.textContent = 'Start Speaking';
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition) return;
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recognition.lang = langSelect.value;
+        recognition.start();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => { transcriptInput.value = ''; });
+    document.querySelectorAll('.chip').forEach(c => {
+      c.addEventListener('click', () => {
+        transcriptInput.value = c.getAttribute('data-sample');
+        submitTriage();
+      });
+    });
+
+    function renderSlip(rec) {
+      const symptomTags = rec.symptoms.map(function(s) { return '<span class="tag">' + s + '</span>'; }).join('');
+      const comorbidityTags = rec.comorbidities.map(function(c) { return '<span class="tag">' + c + '</span>'; }).join('');
+      opdSlip.innerHTML =
+        '<div class="slip-header">' +
+          '<div>' +
+            '<strong>' + rec.id + ' · ' + rec.patientName + '</strong>' +
+            '<div style="font-size:0.8rem;color:#475569;">' + rec.age + ' · ' + rec.gender + ' · Lang: ' + rec.language + '</div>' +
+          '</div>' +
+          '<span class="badge ' + rec.triageLevel + '">' + rec.triageLevel + ' PRIORITY</span>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div><div class="field-label">Blood Pressure</div><div><strong>' + rec.vitals.bp + '</strong></div></div>' +
+          '<div><div class="field-label">Temperature / SpO2</div><div><strong>' + rec.vitals.temp + ' · SpO2: ' + rec.vitals.spo2 + '</strong></div></div>' +
+        '</div>' +
+        '<div style="margin-bottom:0.85rem;">' +
+          '<div class="field-label">Extracted Symptoms</div>' +
+          '<div class="tag-list">' + symptomTags + '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:0.85rem;">' +
+          '<div class="field-label">Medical History / Comorbidities</div>' +
+          '<div class="tag-list">' + comorbidityTags + '</div>' +
+        '</div>' +
+        '<div style="font-size:0.85rem;margin-bottom:0.5rem;">' +
+          '<span class="field-label">Triage Assessment:</span> ' + rec.triageReason +
+        '</div>' +
+        '<div class="action-box">' +
+          '<strong>Recommended Clinical Action:</strong><br/>' + rec.recommendedAction +
+        '</div>' +
+        '<div style="margin-top:0.75rem;font-size:0.78rem;color:#64748b;">' +
+          '<strong>Verbatim Voice Transcript:</strong> "' + rec.rawTranscript + '"' +
+        '</div>';
+    }
+
+    async function loadQueue() {
+      const res = await fetch('/api/records');
+      const records = await res.json();
+      if (records.length > 0) renderSlip(records[0]);
+      queueList.innerHTML = records.map(function(r, i) {
+        return '<div class="queue-item" data-idx="' + i + '">' +
+          '<div>' +
+            '<strong>' + r.id + ' — ' + r.patientName + '</strong> (' + r.age + ', ' + r.gender + ')' +
+            '<div style="font-size:0.82rem;color:#475569;">Symptoms: ' + r.symptoms.join(', ') + '</div>' +
+          '</div>' +
+          '<span class="badge ' + r.triageLevel + '">' + r.triageLevel + '</span>' +
+        '</div>';
+      }).join('');
+      document.querySelectorAll('.queue-item').forEach(el => {
+        el.addEventListener('click', () => renderSlip(records[parseInt(el.getAttribute('data-idx'), 10)]));
+      });
+    }
+
+    async function submitTriage() {
+      const transcript = transcriptInput.value.trim();
+      if (!transcript) { alert('Please speak or select a sample voice prompt first.'); return; }
+      const res = await fetch('/api/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript, language: langSelect.value })
+      });
+      if (res.ok) {
+        const rec = await res.json();
+        renderSlip(rec);
+        loadQueue();
+      }
+    }
+
+    generateBtn.addEventListener('click', submitTriage);
+    loadStatus();
+    loadQueue();
+  </script>
+</body>
+</html>
